@@ -39,6 +39,7 @@ Upgrading from 1.x: channels already bound to `byaiden_gemini` keep working afte
 | `POST /v1/videos` | Gemini Omni video from a prompt and up to 6 images. Upload an image as the `input_reference` file in a multipart request, or send it in `input_reference` or `images` in JSON. | `gemini-omni-1.2-flash`, `gemini-omni-1.1-flash` |
 | `POST /v1/responses` | Gemini Omni video through the Responses API, as a stream, a blocking call or a background call | `gemini-omni-1.2-flash`, `gemini-omni-1.1-flash` |
 | `POST /v1beta/decisions` | Gemini Decision: yes/no (`noul`), choice and score questions about text, image, audio, video or PDF input, with the Gemini API's own request body, answered in the same call | `gemini-decision-1` |
+| `POST /v1beta/models/{model}:generateContent`, `POST /v1/chat/completions`, `POST /v1/responses`, `POST /v1/messages` | Lyria music from a text prompt and up to 10 images: MP3 audio (WAV on Pro via `generationConfig.responseFormat`) plus the lyrics | `lyria-3-clip-preview`, `lyria-3-pro-preview`, `lyria-3.5` |
 
 Listed text models: `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-argon`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview` and `gemini-2.5-flash-lite`. `gemini-4-argon` is deprecated: from December 15, 2026 Google sends its API requests to `gemini-4-carbon`, billed at the Carbon price (the list price is the same, but Carbon spends more thinking tokens, so output cost and latency may rise); use `gemini-4-carbon` or `gemini-4-neon` instead. The text and embedding endpoints pass any model name to the Gemini API, so other models your key can use (found with Fetch models) work without a plugin update.
 
@@ -47,6 +48,8 @@ Text: Gemini native requests, OpenAI Chat Completions and OpenAI Responses go th
 Images: `size` sets the aspect ratio (`1024x1024`, `1536x1024`, `1792x1024`, `1024x1792` and others, or a ratio such as `16:9`); a long side above 1024 asks for 2K output, above 2048 for 4K, and `quality: "hd"` asks for 2K. `n` is 1 to 4: each image is one Gemini request, and the reply holds all images and their combined usage. Imagen is not offered: Google shut down every Imagen model on the Gemini API on August 17, 2026.
 
 Gemini Omni: clients poll `GET /v1/videos/{task_id}` and download the file from `GET /v1/videos/{task_id}/content`. A finished Responses result contains a gateway link to the video; background responses are read with `GET /v1/responses/{response_id}`. Video requests take `prompt`, `seconds`, `resolution` (`360p`, `720p`, `1080p` or `4k`) and `size`. A `size` taller than it is wide gives a 9:16 video, other sizes 16:9; without `resolution` it is derived from `size`, otherwise `720p`. One image is the first frame, two are the first and last frame, three to six are subject references.
+
+Lyria: music generation is one turn. On the OpenAI and Claude routes the plugin sends only the last user message (with its images, the system prompt in front) and asks for audio; thinking, tools, safety settings, stop sequences and `max_tokens` are dropped. The reply text holds the lyrics and the song as a `[media](data:audio/mpeg;base64,...)` link; the Gemini native route returns Google's reply with the audio in `inlineData`. `lyria-3-clip-preview` always makes a 30-second clip; the Pro models make a song of a couple of minutes, steered by the prompt.
 
 Gemini Decision: `POST /v1beta/decisions` is also served under `/byaiden_gemini`. It takes the gateway token as `Authorization: Bearer` only; the `x-goog-api-key` header and `?key=` parameter are not accepted there. The Gemini native text and embedding endpoints take the gateway token as `x-goog-api-key` or `?key=`, as new-api's Gemini endpoints always do.
 
@@ -84,6 +87,8 @@ tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 100000
 Until December 3, 2026 Google bills `gemini-omni-1.1-flash` video output at USD 17.50 per million tokens; after that it routes the model to 1.2 at 1.2 rates.
 
 Gemini Decision has one price field, "Input token unit price"; Google bills no output tokens. The gateway reserves the request's UTF-8 size plus formatting headroom for text-only input, or 262,144 tokens when the input carries media, and settles on the `usage.total_input_tokens` Google reports. At Google's list price: `tier("base", u("input_tokens") * 0.1 / 1000000)`.
+
+Lyria is billed by Google per song: USD 0.04 for `lyria-3-clip-preview` and USD 0.08 for `lyria-3-pro-preview` / `lyria-3.5` as of December 7, 2026. Price these models per request (fixed model price), not by tokens.
 
 Gemini Omni and Gemini Decision need a task price even in self-use mode. Rejected requests and failed generations are not billed.
 

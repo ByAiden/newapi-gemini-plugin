@@ -53,9 +53,9 @@ test("relay routes: Gemini native and OpenAI text routes keep new-api's own conv
 });
 
 test("every listed model is a Gemini API model id, task models included", () => {
-  assert.equal(meta.models.length, 21);
+  assert.equal(meta.models.length, 24);
   assert.equal(new Set(meta.models).size, meta.models.length);
-  for (const id of meta.models) assert.match(id, /^gemini-[a-z0-9.-]+$/);
+  for (const id of meta.models) assert.match(id, /^(gemini|lyria)-[a-z0-9.-]+$/);
   for (const retired of ["imagen-4.0-generate-001", "gemini-2.0-flash", "gemini-3-pro-preview", "gemini-2.5-pro", "gemini-2.5-flash"]) {
     assert.ok(!meta.models.includes(retired), retired);
   }
@@ -97,6 +97,42 @@ test("Gemini API: native and host-converted requests go on unchanged to new-api'
     }
   }
   assert.throws(() => convertRequest(ctx("/v1/audio/speech"), { body: {}, model: "gemini-3.8-flash", stream: false }), /unsupported path/);
+});
+
+test("Lyria: chat-shaped requests become one audio turn; native requests pass unchanged", () => {
+  const IMAGE = { inlineData: { mimeType: "image/png", data: "iVBOR" } };
+  const built = deepFreeze({
+    contents: [
+      { role: "user", parts: [{ text: "old" }] },
+      { role: "model", parts: [{ text: "reply" }] },
+      { role: "user", parts: [{ text: "lofi beat, 85 BPM" }, IMAGE] },
+    ],
+    systemInstruction: { parts: [{ text: "Instrumental only." }] },
+    generationConfig: { temperature: 0.7, maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 0 }, stopSequences: ["x"], responseMimeType: "application/json" },
+    safetySettings: [{ category: "HARM_CATEGORY_HARASSMENT", threshold: "OFF" }],
+    tools: [{ functionDeclarations: [{ name: "f" }] }],
+  });
+  const want = {
+    contents: [{ role: "user", parts: [{ text: "Instrumental only." }, { text: "lofi beat, 85 BPM" }, IMAGE] }],
+    generationConfig: { responseModalities: ["AUDIO", "TEXT"], temperature: 0.7 },
+  };
+  for (const model of ["lyria-3-clip-preview", "lyria-3-pro-preview", "lyria-3.5"]) {
+    for (const [path, stream] of [["/v1/chat/completions", false], ["/v1/chat/completions", true], ["/v1/responses", false]]) {
+      assert.deepEqual(convertRequest(ctx(path), { body: built, model: model, stream: stream }), { body: want, stream: stream, nativeResponse: true }, model + path);
+    }
+    const native = deepFreeze({ contents: [{ parts: [{ text: "song" }] }], generationConfig: { responseModalities: ["AUDIO", "TEXT"] } });
+    const out = convertRequest(ctx("/v1beta/models/" + model + ":generateContent"), { body: native, model: model, stream: false });
+    assert.equal(out.body, native, "native Lyria requests go on as the client sent them");
+  }
+  const claude = convertRequest(ctx("/v1/messages"), { body: deepFreeze({ model: "lyria-3-clip-preview", system: "s", messages: [{ role: "user", content: "jazz" }], max_tokens: 100, tools: [{ type: "function", function: { name: "f" } }] }), model: "lyria-3-clip-preview", stream: false });
+  assert.deepEqual(claude.body, { contents: [{ role: "user", parts: [{ text: "jazz" }] }], generationConfig: { responseModalities: ["AUDIO", "TEXT"] } });
+  assert.throws(() => convertRequest(ctx("/v1/chat/completions"), { body: { contents: [{ role: "user", parts: [IMAGE] }] }, model: "lyria-3.5", stream: false }), /music prompt is required/);
+});
+
+test("Lyria: the audio and lyrics reach Claude-style chat clients", () => {
+  const reply = { candidates: [{ content: { role: "model", parts: [{ text: "[Verse]\nla la" }, { inlineData: { mimeType: "audio/mpeg", data: "SUQz" } }] }, finishReason: "STOP", index: 0 }], modelVersion: "lyria-3-clip-preview" };
+  const out = convertResponse(ctx("/v1/messages", { state: { kind: "chat", model: "lyria-3-clip-preview", stream: false } }), ok(reply));
+  assert.equal(out.body.choices[0].message.content, "[Verse]\nla la\n[media](data:audio/mpeg;base64,SUQz)");
 });
 
 test("Claude path: OpenAI chat becomes a Gemini request on the streaming path when asked", () => {

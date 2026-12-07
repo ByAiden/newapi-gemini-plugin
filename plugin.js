@@ -7,7 +7,7 @@ export const meta = {
     "en": "Gemini API on one channel: text, embeddings, images, Omni video, Decision",
     "zh": "Gemini API 单渠道：文本、向量、图像、Omni 视频与 Decision"
   },
-  "version": "2.1.1",
+  "version": "2.2.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "website": "https://aistudio.google.com/docs/models",
   "baseUrl": "https://generativelanguage.googleapis.com",
@@ -32,7 +32,10 @@ export const meta = {
     "gemini-2.5-flash-image",
     "gemini-omni-1.2-flash",
     "gemini-omni-1.1-flash",
-    "gemini-decision-1"
+    "gemini-decision-1",
+    "lyria-3-clip-preview",
+    "lyria-3-pro-preview",
+    "lyria-3.5"
   ],
   "fetchMode": "per_task",
   "upstreams": ["vendor", "new_api"],
@@ -179,6 +182,9 @@ export const MODEL_IDS = [
   "gemini-omni-1.2-flash",
   "gemini-omni-1.1-flash",
   "gemini-decision-1",
+  "lyria-3-clip-preview",
+  "lyria-3-pro-preview",
+  "lyria-3.5",
 ];
 export const TASK_MODEL_IDS = ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash", "gemini-decision-1"];
 
@@ -1067,14 +1073,18 @@ export function convertRequest(ctx, request) {
   // Gemini native requests, and the Gemini request new-api built for OpenAI
   // chat and Responses clients, go to the Gemini API unchanged; the reply
   // goes to new-api's Gemini handling as it came.
-  if (NATIVE_PATH.test(path) || path === "/v1/chat/completions" || path === "/v1/responses") {
+  if (path === "/v1/chat/completions" || path === "/v1/responses") {
+    const body = isMusicModel(model) ? musicRequest(request.body) : request.body;
+    return { body: body, stream: stream, nativeResponse: true };
+  }
+  if (NATIVE_PATH.test(path)) {
     return { body: request.body, stream: stream, nativeResponse: true };
   }
   switch (path) {
     case "/v1/messages":
       // new-api already turned the Claude request into an OpenAI chat request.
       return {
-        body: chatToGemini(request.body, model),
+        body: isMusicModel(model) ? musicRequest(chatToGemini(request.body, model)) : chatToGemini(request.body, model),
         path: generatePath(ctx, model, stream),
         stream: stream,
         state: { kind: KIND_CHAT, model: model, stream: stream },
@@ -1436,6 +1446,51 @@ function thinkingConfig(body, model) {
     return { thinkingLevel: level === "medium" || level === "minimal" || level === "low" ? level : "high", includeThoughts: include };
   }
   return { thinkingBudget: budget !== undefined ? budget : (THINKING_BUDGETS[effort] || THINKING_BUDGETS.medium), includeThoughts: include };
+}
+
+// Lyria music models: one turn of text and images in, MP3 (or WAV) and the
+// lyrics out. They take no thinking, tools, safety settings, stop sequences
+// or structured output, so a chat-shaped request keeps only the last user
+// turn (the system prompt goes in front of its text) and asks for audio.
+// The audio part reaches OpenAI and Claude clients as a
+// [media](data:audio/mpeg;base64,...) link in the message text.
+const MUSIC_GENERATION_FIELDS = ["temperature", "topP", "topK", "seed", "responseFormat", "response_format"];
+
+export function isMusicModel(model) {
+  return /^lyria-/.test(String(model || "").replace(/^models\//, ""));
+}
+
+function partsText(content) {
+  const parts = isObject(content) && Array.isArray(content.parts) ? content.parts : [];
+  return parts.filter(function (part) { return isObject(part) && typeof part.text === "string" && part.text !== ""; })
+    .map(function (part) { return part.text; }).join("\n");
+}
+
+export function musicRequest(body) {
+  if (!isObject(body)) throw requestError("request body must be a JSON object");
+  const contents = Array.isArray(body.contents) ? body.contents : [];
+  let turn = null;
+  for (let i = contents.length - 1; i >= 0; i--) {
+    if (isObject(contents[i]) && contents[i].role !== "model") { turn = contents[i]; break; }
+  }
+  const parts = [];
+  const system = partsText(body.systemInstruction || body.system_instruction);
+  if (system) parts.push({ text: system });
+  for (const part of turn && Array.isArray(turn.parts) ? turn.parts : []) {
+    if (!isObject(part)) continue;
+    if (typeof part.text === "string" && part.text !== "") parts.push({ text: part.text });
+    else if (isObject(part.inlineData) || isObject(part.inline_data) || isObject(part.fileData) || isObject(part.file_data)) {
+      const media = Object.assign({}, part);
+      delete media.thoughtSignature;
+      delete media.thought_signature;
+      parts.push(media);
+    }
+  }
+  if (!parts.some(function (part) { return typeof part.text === "string"; })) throw requestError("a music prompt is required");
+  const source = isObject(body.generationConfig) ? body.generationConfig : (isObject(body.generation_config) ? body.generation_config : {});
+  const generationConfig = { responseModalities: ["AUDIO", "TEXT"] };
+  for (const key of MUSIC_GENERATION_FIELDS) if (source[key] !== undefined) generationConfig[key] = source[key];
+  return { contents: [{ role: "user", parts: parts }], generationConfig: generationConfig };
 }
 
 function isImageModel(model) {

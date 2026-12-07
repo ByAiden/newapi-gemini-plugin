@@ -37,6 +37,7 @@ locale: zh-CN
 | `POST /v1/videos` | Gemini Omni 视频，输入提示词和最多 6 张图片。图片可在 multipart 请求中以 `input_reference` 文件上传，或在 JSON 的 `input_reference`、`images` 中传入。 | `gemini-omni-1.2-flash`、`gemini-omni-1.1-flash` |
 | `POST /v1/responses` | 通过 Responses API 生成 Gemini Omni 视频，支持流式、阻塞和后台调用 | `gemini-omni-1.2-flash`、`gemini-omni-1.1-flash` |
 | `POST /v1beta/decisions` | Gemini Decision：对文本、图片、音频、视频或 PDF 输入回答是非（`noul`）、选择和打分问题，使用 Gemini API 自己的请求体，同一次调用返回 | `gemini-decision-1` |
+| `POST /v1beta/models/{model}:generateContent`、`POST /v1/chat/completions`、`POST /v1/responses`、`POST /v1/messages` | Lyria 音乐：由文本提示和最多 10 张图片生成 MP3 音频（Pro 可用 `generationConfig.responseFormat` 要 WAV）和歌词 | `lyria-3-clip-preview`、`lyria-3-pro-preview`、`lyria-3.5` |
 
 插件列出的文本模型：`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-argon`、`gemini-4-hydrogen`、`gemini-3.8-flash`、`gemini-3.6-flash`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`、`gemini-3.1-pro-preview`、`gemini-3-flash-preview` 和 `gemini-2.5-flash-lite`。`gemini-4-argon` 已弃用：2026 年 12 月 15 日起 Google 会把它的 API 请求转给 `gemini-4-carbon`，按 Carbon 价格计费（标价相同，但 Carbon 思考 token 更多，单次输出费用和延迟可能上升）；请改用 `gemini-4-carbon` 或 `gemini-4-neon`。文本和向量接口会把任意模型名转给 Gemini API，密钥能用的其他模型（获取模型列表可见）无需更新插件即可使用。
 
@@ -80,6 +81,10 @@ tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 100000
 ```
 
 2026 年 12 月 3 日之前，Google 对 `gemini-omni-1.1-flash` 的视频输出按每百万 token 17.50 美元计费；之后该模型转到 1.2，按 1.2 的价格计费。
+
+Lyria 由 Google 按首收费：截至 2026 年 12 月 7 日，`lyria-3-clip-preview` 每首 0.04 美元，`lyria-3-pro-preview` / `lyria-3.5` 每首 0.08 美元。这几个模型请按次（固定模型价格）定价，不按 token。
+
+Lyria 音乐生成是单轮的。OpenAI 和 Claude 路由下，插件只发送最后一条用户消息（连同图片，系统提示放在前面）并要求输出音频；思考、工具、安全设置、停止词和 `max_tokens` 会被去掉。回复文本里是歌词和以 `[media](data:audio/mpeg;base64,...)` 链接给出的歌曲；Gemini 原生路由返回 Google 的原始回复，音频在 `inlineData` 里。`lyria-3-clip-preview` 固定生成 30 秒片段；Pro 模型生成几分钟的完整歌曲，时长可在提示里控制。
 
 Gemini Decision 只有一个价格字段「输入 token 单价」，Google 不收输出 token 费用。纯文本输入时网关预扣请求的 UTF-8 字节数加格式余量，输入含媒体时预扣 262,144 token，最后按 Google 返回的 `usage.total_input_tokens` 结算。按 Google 列表价：`tier("base", u("input_tokens") * 0.1 / 1000000)`。
 
