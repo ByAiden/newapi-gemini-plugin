@@ -40,7 +40,7 @@ Upgrading from 1.x: channels already bound to `byaiden_gemini` keep working afte
 | `POST /v1/responses` | Gemini Omni video through the Responses API, as a stream, a blocking call or a background call | `gemini-omni-1.2-flash`, `gemini-omni-1.1-flash` |
 | `POST /v1beta/decisions` | Gemini Decision: yes/no (`noul`), choice and score questions about text, image, audio, video or PDF input, with the Gemini API's own request body, answered in the same call | `gemini-decision-1` |
 
-Listed text models: `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-argon`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview` and `gemini-2.5-flash-lite`. The text and embedding endpoints pass any model name to the Gemini API, so other models your key can use (found with Fetch models) work without a plugin update.
+Listed text models: `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-argon`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview` and `gemini-2.5-flash-lite`. `gemini-4-argon` is deprecated: from December 15, 2026 Google sends its API requests to `gemini-4-carbon`, billed at the Carbon price (the list price is the same, but Carbon spends more thinking tokens, so output cost and latency may rise); use `gemini-4-carbon` or `gemini-4-neon` instead. The text and embedding endpoints pass any model name to the Gemini API, so other models your key can use (found with Fetch models) work without a plugin update.
 
 Text: Gemini native requests, OpenAI Chat Completions and OpenAI Responses go through new-api's own Gemini conversion, so requests, replies, streams and billing are those of new-api's built-in Gemini channel. Claude Messages requests are converted by the plugin (system prompt, images, tools, thinking via `thinking` / reasoning effort) and billed on the usage Gemini reports.
 
@@ -56,7 +56,7 @@ Text, embeddings and images are billed by new-api as ordinary requests from the 
 
 | Models | Expression |
 | --- | --- |
-| `gemini-4-carbon`, `gemini-4-argon` | `tier("base", p * 4 + c * 20 + cr * 0.2)` (until November 30, 2026: `tier("base", p * 2 + c * 10 + cr * 0.1)`) |
+| `gemini-4-carbon`, `gemini-4-argon` | `tier("base", p * 4 + c * 20 + cr * 0.2)` |
 | `gemini-4-neon` | `tier("base", p * 3 + c * 15 + cr * 0.15)` |
 | `gemini-4-hydrogen` | `tier("base", p * 1.5 + c * 7.5 + cr * 0.075)` |
 | `gemini-3.8-flash`, `gemini-3.6-flash` | `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)` (from January 1, 2027: `tier("base", p * 1.5 + c * 7.5 + cr * 0.15)`) |

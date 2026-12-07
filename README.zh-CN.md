@@ -38,7 +38,7 @@ locale: zh-CN
 | `POST /v1/responses` | 通过 Responses API 生成 Gemini Omni 视频，支持流式、阻塞和后台调用 | `gemini-omni-1.2-flash`、`gemini-omni-1.1-flash` |
 | `POST /v1beta/decisions` | Gemini Decision：对文本、图片、音频、视频或 PDF 输入回答是非（`noul`）、选择和打分问题，使用 Gemini API 自己的请求体，同一次调用返回 | `gemini-decision-1` |
 
-插件列出的文本模型：`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-argon`、`gemini-4-hydrogen`、`gemini-3.8-flash`、`gemini-3.6-flash`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`、`gemini-3.1-pro-preview`、`gemini-3-flash-preview` 和 `gemini-2.5-flash-lite`。文本和向量接口会把任意模型名转给 Gemini API，密钥能用的其他模型（获取模型列表可见）无需更新插件即可使用。
+插件列出的文本模型：`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-argon`、`gemini-4-hydrogen`、`gemini-3.8-flash`、`gemini-3.6-flash`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`、`gemini-3.1-pro-preview`、`gemini-3-flash-preview` 和 `gemini-2.5-flash-lite`。`gemini-4-argon` 已弃用：2026 年 12 月 15 日起 Google 会把它的 API 请求转给 `gemini-4-carbon`，按 Carbon 价格计费（标价相同，但 Carbon 思考 token 更多，单次输出费用和延迟可能上升）；请改用 `gemini-4-carbon` 或 `gemini-4-neon`。文本和向量接口会把任意模型名转给 Gemini API，密钥能用的其他模型（获取模型列表可见）无需更新插件即可使用。
 
 文本：Gemini 原生请求、OpenAI Chat Completions 和 OpenAI Responses 走 new-api 自带的 Gemini 转换，请求、回复、流式和计费与 new-api 内置 Gemini 渠道相同。Claude Messages 请求由插件转换（系统提示词、图片、工具、通过 `thinking` / reasoning effort 的思考），按 Gemini 返回的用量计费。
 
@@ -54,7 +54,7 @@ Gemini Decision：`POST /v1beta/decisions` 也可在 `/byaiden_gemini` 下访问
 
 | 模型 | 表达式 |
 | --- | --- |
-| `gemini-4-carbon`、`gemini-4-argon` | `tier("base", p * 4 + c * 20 + cr * 0.2)`（2026 年 11 月 30 日前：`tier("base", p * 2 + c * 10 + cr * 0.1)`） |
+| `gemini-4-carbon`、`gemini-4-argon` | `tier("base", p * 4 + c * 20 + cr * 0.2)` |
 | `gemini-4-neon` | `tier("base", p * 3 + c * 15 + cr * 0.15)` |
 | `gemini-4-hydrogen` | `tier("base", p * 1.5 + c * 7.5 + cr * 0.075)` |
 | `gemini-3.8-flash`、`gemini-3.6-flash` | `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`（2027 年 1 月 1 日起：`tier("base", p * 1.5 + c * 7.5 + cr * 0.15)`） |

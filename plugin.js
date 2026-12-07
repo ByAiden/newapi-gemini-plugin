@@ -7,7 +7,7 @@ export const meta = {
     "en": "Gemini API on one channel: text, embeddings, images, Omni video, Decision",
     "zh": "Gemini API 单渠道：文本、向量、图像、Omni 视频与 Decision"
   },
-  "version": "2.1.0",
+  "version": "2.1.1",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "website": "https://aistudio.google.com/docs/models",
   "baseUrl": "https://generativelanguage.googleapis.com",
