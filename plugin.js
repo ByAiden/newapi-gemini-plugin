@@ -4,8 +4,8 @@ export const meta = {
   "name": "Gemini (Gemini API)",
   "icon": "Gemini.Color",
   "description": {
-    "en": "Gemini API on one channel: text, embeddings, images, Omni video, Decision",
-    "zh": "Gemini API 单渠道：文本、向量、图像、Omni 视频与 Decision"
+    "en": "Gemini API on one channel: text, embeddings, images, Omni video, Lyria music, Decision",
+    "zh": "Gemini API 单渠道：文本、向量、图像、Omni 视频、Lyria 音乐与 Decision"
   },
   "version": "2.2.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
