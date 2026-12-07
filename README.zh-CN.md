@@ -84,7 +84,7 @@ tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 100000
 
 Lyria 由 Google 按首收费：截至 2026 年 12 月 7 日，`lyria-3-clip-preview` 每首 0.04 美元，`lyria-3-pro-preview` / `lyria-3.5` 每首 0.08 美元。这几个模型请按次（固定模型价格）定价，不按 token。
 
-Lyria 音乐生成是单轮的。OpenAI 和 Claude 路由下，插件只发送最后一条用户消息（连同图片，系统提示放在前面）并要求输出音频；思考、工具、安全设置、停止词和 `max_tokens` 会被去掉。回复文本里是歌词和以 `[media](data:audio/mpeg;base64,...)` 链接给出的歌曲；Gemini 原生路由返回 Google 的原始回复，音频在 `inlineData` 里。`lyria-3-clip-preview` 固定生成 30 秒片段；Pro 模型生成几分钟的完整歌曲，时长可在提示里控制。
+Lyria 音乐生成是单轮的。OpenAI 和 Claude 路由下，插件只发送最后一条用户消息（连同图片，系统提示放在前面）并要求输出音频；思考、工具、安全设置、停止词和 `max_tokens` 会被去掉。回复文本里是歌词和以 Markdown 链接给出的歌曲（链接文字为 `media`，地址为 `data:audio/mpeg;base64,...`）；Gemini 原生路由返回 Google 的原始回复，音频在 `inlineData` 里。`lyria-3-clip-preview` 固定生成 30 秒片段；Pro 模型生成几分钟的完整歌曲，时长可在提示里控制。
 
 Gemini Decision 只有一个价格字段「输入 token 单价」，Google 不收输出 token 费用。纯文本输入时网关预扣请求的 UTF-8 字节数加格式余量，输入含媒体时预扣 262,144 token，最后按 Google 返回的 `usage.total_input_tokens` 结算。按 Google 列表价：`tier("base", u("input_tokens") * 0.1 / 1000000)`。
 
