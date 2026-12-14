@@ -1672,11 +1672,6 @@
               "owned_by": "google"
             },
             {
-              "id": "gemini-omni-1.1-flash",
-              "object": "model",
-              "owned_by": "google"
-            },
-            {
               "id": "gemini-decision-1",
               "object": "model",
               "owned_by": "google"
@@ -2558,6 +2553,577 @@
         }
       ],
       "expectedError": "invalid model name"
+    },
+    {
+      "name": "nano-banana-3: transparent 8K image request",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/images/generations",
+          "config": {}
+        },
+        {
+          "body": {
+            "model": "gemini-nano-banana-3",
+            "prompt": "a brass compass icon",
+            "size": "8192x8192",
+            "background": "transparent"
+          },
+          "model": "gemini-nano-banana-3",
+          "stream": false
+        }
+      ],
+      "expected": {
+        "body": {
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "a brass compass icon"
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseModalities": [
+              "IMAGE"
+            ],
+            "imageConfig": {
+              "aspectRatio": "1:1",
+              "imageSize": "8K",
+              "background": "TRANSPARENT"
+            }
+          },
+          "safetySettings": [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "threshold": "OFF"
+            },
+            {
+              "category": "HARM_CATEGORY_HATE_SPEECH",
+              "threshold": "OFF"
+            },
+            {
+              "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+              "threshold": "OFF"
+            },
+            {
+              "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+              "threshold": "OFF"
+            }
+          ]
+        },
+        "path": "/v1beta/models/gemini-nano-banana-3:generateContent",
+        "stream": false,
+        "state": {
+          "kind": "image",
+          "model": "gemini-nano-banana-3",
+          "path": "/v1beta/models/gemini-nano-banana-3:generateContent",
+          "body": {
+            "contents": [
+              {
+                "role": "user",
+                "parts": [
+                  {
+                    "text": "a brass compass icon"
+                  }
+                ]
+              }
+            ],
+            "generationConfig": {
+              "responseModalities": [
+                "IMAGE"
+              ],
+              "imageConfig": {
+                "aspectRatio": "1:1",
+                "imageSize": "8K",
+                "background": "TRANSPARENT"
+              }
+            },
+            "safetySettings": [
+              {
+                "category": "HARM_CATEGORY_HARASSMENT",
+                "threshold": "OFF"
+              },
+              {
+                "category": "HARM_CATEGORY_HATE_SPEECH",
+                "threshold": "OFF"
+              },
+              {
+                "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                "threshold": "OFF"
+              },
+              {
+                "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+                "threshold": "OFF"
+              }
+            ]
+          },
+          "n": 1,
+          "images": [],
+          "usage": {}
+        }
+      }
+    },
+    {
+      "name": "nano-banana-3: 1:8 at 1K",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/images/generations",
+          "config": {}
+        },
+        {
+          "body": {
+            "prompt": "a tall banner",
+            "size": "352x2816"
+          },
+          "model": "gemini-nano-banana-3",
+          "stream": false
+        }
+      ],
+      "expected": {
+        "body": {
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "a tall banner"
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseModalities": [
+              "IMAGE"
+            ],
+            "imageConfig": {
+              "aspectRatio": "1:8"
+            }
+          },
+          "safetySettings": [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "threshold": "OFF"
+            },
+            {
+              "category": "HARM_CATEGORY_HATE_SPEECH",
+              "threshold": "OFF"
+            },
+            {
+              "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+              "threshold": "OFF"
+            },
+            {
+              "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+              "threshold": "OFF"
+            }
+          ]
+        },
+        "path": "/v1beta/models/gemini-nano-banana-3:generateContent",
+        "stream": false,
+        "state": {
+          "kind": "image",
+          "model": "gemini-nano-banana-3",
+          "path": "/v1beta/models/gemini-nano-banana-3:generateContent",
+          "body": {
+            "contents": [
+              {
+                "role": "user",
+                "parts": [
+                  {
+                    "text": "a tall banner"
+                  }
+                ]
+              }
+            ],
+            "generationConfig": {
+              "responseModalities": [
+                "IMAGE"
+              ],
+              "imageConfig": {
+                "aspectRatio": "1:8"
+              }
+            },
+            "safetySettings": [
+              {
+                "category": "HARM_CATEGORY_HARASSMENT",
+                "threshold": "OFF"
+              },
+              {
+                "category": "HARM_CATEGORY_HATE_SPEECH",
+                "threshold": "OFF"
+              },
+              {
+                "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                "threshold": "OFF"
+              },
+              {
+                "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+                "threshold": "OFF"
+              }
+            ]
+          },
+          "n": 1,
+          "images": [],
+          "usage": {}
+        }
+      }
+    },
+    {
+      "name": "transparent background needs nano-banana-3",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/images/generations",
+          "config": {}
+        },
+        {
+          "body": {
+            "prompt": "x",
+            "background": "transparent"
+          },
+          "model": "gemini-nano-banana-2.1",
+          "stream": false
+        }
+      ],
+      "expectedError": "needs gemini-nano-banana-3"
+    },
+    {
+      "name": "transcription: multipart upload -> inline audio on generateContent",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/audio/transcriptions",
+          "config": {}
+        },
+        {
+          "form": {
+            "fields": {
+              "model": "gemini-transcribe-1",
+              "language": "en",
+              "response_format": "verbose_json",
+              "timestamp_granularities[]": "word",
+              "diarization": "true",
+              "custom_vocabulary": [
+                "Gemini",
+                "BigQuery"
+              ]
+            },
+            "files": [
+              {
+                "field": "file",
+                "filename": "clip.wav",
+                "contentType": "audio/wav",
+                "size": 4000
+              }
+            ]
+          },
+          "model": "gemini-transcribe-1",
+          "stream": false
+        }
+      ],
+      "expected": {
+        "body": {
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "audio/wav",
+                    "data": {
+                      "$file": "file",
+                      "encoding": "base64"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "audioTranscriptionConfig": {
+              "languageCodes": [
+                "en"
+              ],
+              "customVocabulary": [
+                "Gemini",
+                "BigQuery"
+              ],
+              "wordTimestamp": true,
+              "diarization": true
+            }
+          }
+        },
+        "path": "/v1beta/models/gemini-transcribe-1:generateContent",
+        "stream": false,
+        "state": {
+          "kind": "transcribe",
+          "format": "verbose_json",
+          "language": "en",
+          "words": true,
+          "segments": true
+        }
+      }
+    },
+    {
+      "name": "transcription: smart mode with word timestamps is refused",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/audio/transcriptions",
+          "config": {}
+        },
+        {
+          "form": {
+            "fields": {
+              "model": "gemini-transcribe-1",
+              "mode": "smart",
+              "timestamp_granularities[]": "word"
+            },
+            "files": [
+              {
+                "field": "file",
+                "filename": "clip.wav",
+                "contentType": "audio/wav",
+                "size": 4000
+              }
+            ]
+          },
+          "model": "gemini-transcribe-1",
+          "stream": false
+        }
+      ],
+      "expectedError": "cannot be combined"
+    },
+    {
+      "name": "transcription: text models are refused",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/audio/transcriptions",
+          "config": {}
+        },
+        {
+          "form": {
+            "fields": {
+              "model": "gemini-transcribe-1"
+            },
+            "files": [
+              {
+                "field": "file",
+                "filename": "clip.wav",
+                "contentType": "audio/wav",
+                "size": 4000
+              }
+            ]
+          },
+          "model": "gemini-3.8-flash",
+          "stream": false
+        }
+      ],
+      "expectedError": "Gemini transcription model"
+    },
+    {
+      "name": "transcription reply: json with prompt and completion usage",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/audio/transcriptions",
+          "config": {},
+          "state": {
+            "kind": "transcribe",
+            "format": "json",
+            "language": "",
+            "words": false,
+            "segments": false
+          }
+        },
+        {
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": "{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"Hello there.\",\"audioTranscription\":{\"text\":\"Hello there.\",\"speakerLabel\":\"spk:0\",\"languageCode\":\"en\",\"words\":[{\"word\":\"Hello\",\"startOffset\":\"0.100s\",\"endOffset\":\"0.400s\"},{\"word\":\"there.\",\"startOffset\":\"0.450s\",\"endOffset\":\"0.900s\"}]}},{\"text\":\"Hi.\",\"audioTranscription\":{\"text\":\"Hi.\",\"speakerLabel\":\"spk:1\",\"languageCode\":\"en\",\"words\":[{\"word\":\"Hi.\",\"startOffset\":\"1.200s\",\"endOffset\":\"1.500s\"}]}}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":40,\"candidatesTokenCount\":6,\"totalTokenCount\":46,\"promptTokensDetails\":[{\"modality\":\"AUDIO\",\"tokenCount\":40}]},\"modelVersion\":\"gemini-transcribe-1\"}"
+        }
+      ],
+      "expected": {
+        "body": {
+          "text": "Hello there. Hi.",
+          "usage": {
+            "type": "tokens",
+            "input_tokens": 40,
+            "output_tokens": 6,
+            "total_tokens": 46,
+            "prompt_tokens": 40,
+            "completion_tokens": 6
+          }
+        },
+        "contentType": "application/json"
+      }
+    },
+    {
+      "name": "transcription reply: verbose_json with words and speakers",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/audio/transcriptions",
+          "config": {},
+          "state": {
+            "kind": "transcribe",
+            "format": "verbose_json",
+            "language": "en",
+            "words": true,
+            "segments": true
+          }
+        },
+        {
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": "{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"Hello there.\",\"audioTranscription\":{\"text\":\"Hello there.\",\"speakerLabel\":\"spk:0\",\"languageCode\":\"en\",\"words\":[{\"word\":\"Hello\",\"startOffset\":\"0.100s\",\"endOffset\":\"0.400s\"},{\"word\":\"there.\",\"startOffset\":\"0.450s\",\"endOffset\":\"0.900s\"}]}},{\"text\":\"Hi.\",\"audioTranscription\":{\"text\":\"Hi.\",\"speakerLabel\":\"spk:1\",\"languageCode\":\"en\",\"words\":[{\"word\":\"Hi.\",\"startOffset\":\"1.200s\",\"endOffset\":\"1.500s\"}]}}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":40,\"candidatesTokenCount\":6,\"totalTokenCount\":46,\"promptTokensDetails\":[{\"modality\":\"AUDIO\",\"tokenCount\":40}]},\"modelVersion\":\"gemini-transcribe-1\"}"
+        }
+      ],
+      "expected": {
+        "body": {
+          "text": "Hello there. Hi.",
+          "task": "transcribe",
+          "language": "en",
+          "duration": 1.5,
+          "words": [
+            {
+              "word": "Hello",
+              "start": 0.1,
+              "end": 0.4,
+              "speaker": "spk:0"
+            },
+            {
+              "word": "there.",
+              "start": 0.45,
+              "end": 0.9,
+              "speaker": "spk:0"
+            },
+            {
+              "word": "Hi.",
+              "start": 1.2,
+              "end": 1.5,
+              "speaker": "spk:1"
+            }
+          ],
+          "segments": [
+            {
+              "id": 0,
+              "text": "Hello there.",
+              "start": 0.1,
+              "end": 0.9,
+              "speaker": "spk:0"
+            },
+            {
+              "id": 1,
+              "text": "Hi.",
+              "start": 1.2,
+              "end": 1.5,
+              "speaker": "spk:1"
+            }
+          ],
+          "usage": {
+            "type": "tokens",
+            "input_tokens": 40,
+            "output_tokens": 6,
+            "total_tokens": 46,
+            "prompt_tokens": 40,
+            "completion_tokens": 6
+          }
+        },
+        "contentType": "application/json"
+      }
+    },
+    {
+      "name": "relay: transcription goes to the relay as it came",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://relay.example.com",
+          "path": "/v1/audio/transcriptions",
+          "config": {
+            "upstreamType": "openai"
+          }
+        },
+        {
+          "form": {
+            "fields": {
+              "model": "gemini-transcribe-1",
+              "response_format": "json"
+            },
+            "files": [
+              {
+                "field": "file",
+                "filename": "a.mp3",
+                "contentType": "audio/mpeg",
+                "size": 9
+              }
+            ]
+          },
+          "model": "gemini-transcribe-1",
+          "stream": false
+        }
+      ],
+      "expected": {
+        "form": {
+          "fields": {
+            "model": "gemini-transcribe-1",
+            "response_format": "json"
+          },
+          "files": [
+            {
+              "field": "file",
+              "from": "file"
+            }
+          ]
+        },
+        "path": "/v1/audio/transcriptions",
+        "stream": false,
+        "nativeResponse": true,
+        "state": {
+          "kind": "relay_pass"
+        }
+      }
+    },
+    {
+      "name": "pass-through body: an unconverted OpenAI chat body is refused",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "path": "/v1/chat/completions",
+          "config": {}
+        },
+        {
+          "body": {
+            "model": "gemini-3.8-flash",
+            "messages": [
+              {
+                "role": "user",
+                "content": "hi"
+              }
+            ]
+          },
+          "model": "gemini-3.8-flash",
+          "stream": false
+        }
+      ],
+      "expectedError": "pass-through body"
     }
   ]
 }

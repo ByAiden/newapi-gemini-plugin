@@ -11,7 +11,7 @@ globalThis.utils = {
 const plugin = await import("../plugin.js");
 const { meta, native, protocols, buildSubmitRequest, parseSubmitResponse, extractUsage, extractUsageOnComplete, buildQueryRequest, parseTaskResult, listArtifacts, buildContentRequest } = plugin;
 
-const OMNI = ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash"];
+const OMNI = ["gemini-omni-1.2-flash"];
 const BASE = "https://generativelanguage.googleapis.com";
 
 function deepFreeze(value) {
@@ -310,9 +310,9 @@ test("duration and resolution limits follow the model", () => {
   assert.throws(() => videoIntent({ prompt: "x", seconds: 4.5 }), /3 to 15/);
   assert.throws(() => videoIntent({ prompt: "x", resolution: "480p" }), /360p, 720p, 1080p, 4k/);
   assert.deepEqual(extractUsage(driverCtx(videoIntent({ prompt: "x", seconds: 15 }))).video_tokens, 15 * 5792);
-  const old = videoIntent({ prompt: "x", seconds: 12 }, "gemini-omni-1.1-flash");
-  assert.throws(() => extractUsage(driverCtx(old)), /3 to 10/);
-  assert.throws(() => buildSubmitRequest(driverCtx(old)), /3 to 10/);
+  // gemini-omni-1.1-flash is deprecated (Google routes it to 1.2) and no longer declared.
+  assert.ok(!meta.models.includes("gemini-omni-1.1-flash"));
+  assert.ok(!plugin.TASK_MODEL_IDS.includes("gemini-omni-1.1-flash"));
 });
 
 test("the Responses protocol decodes text and image input for Omni", () => {
@@ -393,7 +393,7 @@ test("through a gateway, images go as given or as host file placeholders", () =>
   assert.equal(upload.body.images[0].__fileRef, "request_file:input_reference");
   assert.equal(upload.body.seconds, 4);
   assert.throws(() => buildSubmitRequest(driverCtx(videoIntent({ prompt: "x", images: ["data:image/gif;base64,R0lGOD"] }), gw)), /image\/jpeg or image\/png/);
-  assert.throws(() => buildSubmitRequest(driverCtx(videoIntent({ prompt: "x", seconds: 12 }, "gemini-omni-1.1-flash"), gw)), /3 to 10/);
+  assert.throws(() => buildSubmitRequest(driverCtx(videoIntent({ prompt: "x", images: [png, png + "B"], seconds: 12 }), gw)), /3 to 10/);
 });
 
 test("the video object carries the billed usage for a gateway in front", () => {

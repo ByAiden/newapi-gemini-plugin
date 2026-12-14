@@ -4,10 +4,10 @@ export const meta = {
   "name": "Gemini (Gemini API)",
   "icon": "Gemini.Color",
   "description": {
-    "en": "Gemini API on one channel: text, embeddings, images, Omni video, Lyria music, Decision",
-    "zh": "Gemini API 单渠道：文本、向量、图像、Omni 视频、Lyria 音乐与 Decision"
+    "en": "Gemini API on one channel: text, embeddings, images, transcription, Omni video, Lyria music, Decision",
+    "zh": "Gemini API 单渠道：文本、向量、图像、语音转写、Omni 视频、Lyria 音乐与 Decision"
   },
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "website": "https://aistudio.google.com/docs/models",
   "baseUrl": "https://generativelanguage.googleapis.com",
@@ -25,13 +25,14 @@ export const meta = {
     "gemini-2.5-flash-lite",
     "gemini-embedding-2",
     "gemini-embedding-001",
+    "gemini-nano-banana-3",
     "gemini-nano-banana-2.1",
     "gemini-3.1-flash-image",
     "gemini-3.1-flash-lite-image",
     "gemini-3-pro-image",
     "gemini-2.5-flash-image",
+    "gemini-transcribe-1",
     "gemini-omni-1.2-flash",
-    "gemini-omni-1.1-flash",
     "gemini-decision-1",
     "lyria-3-clip-preview",
     "lyria-3-pro-preview",
@@ -89,12 +90,12 @@ export const meta = {
   "protocols": [
     {
       "name": "openai_responses",
-      "models": ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash"],
+      "models": ["gemini-omni-1.2-flash"],
       "supports": ["stream", "sync", "background"]
     },
     {
       "name": "openai_video",
-      "models": ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash"]
+      "models": ["gemini-omni-1.2-flash"]
     }
   ],
   "relay": [
@@ -109,6 +110,7 @@ export const meta = {
     { "incoming_path": "/v1/messages", "upstream_path": "/v1beta/models/{model}:generateContent", "converter": "anthropic_messages_to_openai_chat_completions+plugin", "auth": { "type": "header", "name": "x-goog-api-key", "value": "{api_key}" } },
     { "incoming_path": "/v1/embeddings", "upstream_path": "/v1beta/models/{model}:batchEmbedContents", "converter": "plugin", "auth": { "type": "header", "name": "x-goog-api-key", "value": "{api_key}" } },
     { "incoming_path": "/v1/images/generations", "upstream_path": "/v1beta/models/{model}:generateContent", "converter": "plugin", "auth": { "type": "header", "name": "x-goog-api-key", "value": "{api_key}" } },
+    { "incoming_path": "/v1/audio/transcriptions", "upstream_path": "/v1beta/models/{model}:generateContent", "converter": "plugin", "auth": { "type": "header", "name": "x-goog-api-key", "value": "{api_key}" } },
     { "incoming_path": "/v1/models", "upstream_path": "/v1beta/models?pageSize=1000", "converter": "plugin", "auth": { "type": "header", "name": "x-goog-api-key", "value": "{api_key}" } }
   ],
   "channelConfig": {
@@ -174,19 +176,20 @@ export const MODEL_IDS = [
   "gemini-2.5-flash-lite",
   "gemini-embedding-2",
   "gemini-embedding-001",
+  "gemini-nano-banana-3",
   "gemini-nano-banana-2.1",
   "gemini-3.1-flash-image",
   "gemini-3.1-flash-lite-image",
   "gemini-3-pro-image",
   "gemini-2.5-flash-image",
+  "gemini-transcribe-1",
   "gemini-omni-1.2-flash",
-  "gemini-omni-1.1-flash",
   "gemini-decision-1",
   "lyria-3-clip-preview",
   "lyria-3-pro-preview",
   "lyria-3.5",
 ];
-export const TASK_MODEL_IDS = ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash", "gemini-decision-1"];
+export const TASK_MODEL_IDS = ["gemini-omni-1.2-flash", "gemini-decision-1"];
 
 // Gemini Decisions API: https://aistudio.google.com/docs/decisions-api
 // Limits follow its Limits section. The context window bounds shared input
@@ -442,11 +445,11 @@ function omniImages(req) {
   return Array.isArray(req.images) ? req.images : [];
 }
 
-// Omni 1.2 generates 3 to 15 seconds; Omni 1.1 and first/last-frame
-// interpolation (two images) stop at 10, which Google itself rejects.
+// Omni 1.2 generates 3 to 15 seconds; first/last-frame interpolation (two
+// images) stops at 10, which Google itself rejects.
 function omniDuration(ctx, req) {
   const value = req.duration === undefined || req.duration === null || req.duration === "" ? DEFAULT_OMNI_SECONDS : Number(req.duration);
-  const short = trimmed(ctx.upstreamModel || ctx.model) === "gemini-omni-1.1-flash" || omniImages(req).length === 2;
+  const short = omniImages(req).length === 2;
   const max = short ? 10 : 15;
   if (!Number.isInteger(value) || value < 3 || value > max) throw new Error("seconds must be a whole number from 3 to " + max);
   return value;
@@ -725,7 +728,7 @@ export const native = {
 export function buildSubmitRequest(ctx) {
   if (!viaGateway(ctx) && upstreamType(ctx) === UPSTREAM_OPENAI) throw new Error(TASK_RELAY_ERROR);
   if (isDecision(ctx)) return decisionRequest(ctx);
-  if (!omniModel(ctx)) throw new Error("unsupported model; use gemini-omni-1.2-flash, gemini-omni-1.1-flash or gemini-decision-1");
+  if (!omniModel(ctx)) throw new Error("unsupported model; use gemini-omni-1.2-flash or gemini-decision-1");
   return viaGateway(ctx) ? gatewaySubmitRequest(ctx) : omniSubmitRequest(ctx);
 }
 
@@ -969,7 +972,8 @@ protocols.openai_video = {
 //     the usage new-api derives from Gemini usage metadata, and new-api
 //     answers the client in Claude format.
 //   - OpenAI embeddings become batchEmbedContents; OpenAI image generation
-//     becomes generateContent on a Gemini image model.
+//     becomes generateContent on a Gemini image model, OpenAI audio
+//     transcription generateContent on a Gemini transcription model.
 //   - The model list reads every page of the Gemini model list.
 //   - Native, chat and Responses routes run the convert hooks only to send
 //     the request on unchanged (nativeResponse), so that an OpenAI-compatible
@@ -1002,6 +1006,7 @@ const KIND_CHAT = "chat"; // Claude client: OpenAI chat <-> Gemini
 const KIND_EMBED = "embed"; // OpenAI embeddings <-> batchEmbedContents
 const KIND_IMAGE = "image"; // OpenAI images <-> generateContent with image output
 const KIND_MODELS = "models"; // model list pages
+const PASS_THROUGH_ERROR = "OpenAI Chat Completions and Responses need new-api's Gemini conversion, which this channel's pass-through body setting turns off; send them to a channel without pass-through body";
 
 const GENERATE_PATH = /^\/(v1beta|v1|v1alpha)\/models\/([^/?]+):(generateContent|streamGenerateContent)(\?.*)?$/;
 const MODEL_ACTION_PATH = /^\/(v1beta|v1|v1alpha)(\/models\/[^?]+)$/;
@@ -1074,6 +1079,12 @@ export function convertRequest(ctx, request) {
   // chat and Responses clients, go to the Gemini API unchanged; the reply
   // goes to new-api's Gemini handling as it came.
   if (path === "/v1/chat/completions" || path === "/v1/responses") {
+    // With the channel's pass-through body setting new-api skips its own
+    // conversion and the OpenAI body arrives here unchanged; Google would
+    // reject it, so refuse it before anything is sent.
+    if (isObject(request.body) && !("contents" in request.body) && ("messages" in request.body || "input" in request.body)) {
+      throw requestError(PASS_THROUGH_ERROR);
+    }
     const body = isMusicModel(model) ? musicRequest(request.body) : request.body;
     return { body: body, stream: stream, nativeResponse: true };
   }
@@ -1103,6 +1114,15 @@ export function convertRequest(ctx, request) {
         path: modelPath(ctx, model, "generateContent"),
         stream: false,
         state: { kind: KIND_IMAGE, model: model, path: modelPath(ctx, model, "generateContent"), body: image.body, n: image.n, images: [], usage: {} },
+      };
+    }
+    case "/v1/audio/transcriptions": {
+      const transcription = transcriptionRequest(request.form, model);
+      return {
+        body: transcription.body,
+        path: modelPath(ctx, model, "generateContent"),
+        stream: false,
+        state: { kind: KIND_TRANSCRIBE, format: transcription.format, language: transcription.language, words: transcription.words, segments: transcription.segments },
       };
     }
     default:
@@ -1138,6 +1158,8 @@ export function convertResponse(ctx, response) {
       return geminiToEmbeddings(parsed, state.model);
     case KIND_IMAGE:
       return geminiToImages(parsed, state);
+    case KIND_TRANSCRIBE:
+      return geminiToTranscription(parsed, state);
     case KIND_RELAY_GENERATE:
       return chatReplyToGemini(parsed, state.model);
     case KIND_RELAY_EMBED:
@@ -1185,6 +1207,9 @@ export function servedModel(item) {
   const name = item.name.replace(/^models\//, "");
   if (!name) return "";
   if (TASK_MODEL_IDS.indexOf(name) >= 0) return name;
+  // Other Gemini Omni models (deprecated ones Google reroutes) are not
+  // served: Omni video is a task of the models above.
+  if (/^gemini-omni-/.test(name)) return "";
   const methods = item.supportedGenerationMethods;
   // A list without methods (a relay that only names models) is kept whole.
   if (!Array.isArray(methods)) return name;
@@ -1846,19 +1871,41 @@ function gcd(a, b) {
   return b ? gcd(b, a % b) : a;
 }
 
+// gemini-nano-banana-3 adds 1:4, 4:1, 1:8 and 8:1, 8K output and the
+// imageConfig.background setting (transparent RGBA PNG).
+const EXTENDED_ASPECT_RATIOS = ["1:4", "4:1", "1:8", "8:1"];
+// Its output tier from a requested WxH: the pixel area of each tier (about
+// 1, 4, 16 and 67 megapixels at every aspect ratio), with headroom.
+const TIER_MAX_PIXELS = [[1200000, ""], [4800000, "2K"], [19000000, "4K"]];
+const IMAGE_BACKGROUNDS = { auto: "", transparent: "TRANSPARENT", opaque: "OPAQUE" };
+
+export function isExtendedImageModel(model) {
+  return /^gemini-nano-banana-3(?![.\d])/.test(String(model || ""));
+}
+
+function extendedImageSize(width, height) {
+  const area = width * height;
+  for (const [max, tier] of TIER_MAX_PIXELS) if (area <= max) return tier;
+  return "8K";
+}
+
 // Aspect ratio and output size of an OpenAI `size`: "WxH" or a ratio such as
 // "16:9". 1K needs no imageSize, which every Gemini image model accepts.
-export function imageShape(size, quality) {
+// extended: the model is gemini-nano-banana-3, whose tier follows the pixel
+// area and goes up to 8K.
+export function imageShape(size, quality, extended) {
   const text = typeof size === "string" ? size.trim().toLowerCase() : "";
   let aspectRatio = "1:1";
   let longSide = 0;
+  let pixels = null;
   if (text === "" || text === "auto") {
     // defaults
   } else if (text.indexOf(":") > 0) {
     aspectRatio = text;
   } else if (SIZE_ASPECT[text]) {
     aspectRatio = SIZE_ASPECT[text];
-    longSide = Math.max.apply(null, text.split("x").map(Number));
+    pixels = text.split("x").map(Number);
+    longSide = Math.max.apply(null, pixels);
   } else {
     const match = /^(\d+)x(\d+)$/.exec(text);
     if (!match || Number(match[1]) <= 0 || Number(match[2]) <= 0) throw requestError("size must be WIDTHxHEIGHT or an aspect ratio such as 16:9");
@@ -1866,16 +1913,37 @@ export function imageShape(size, quality) {
     const h = Number(match[2]);
     const d = gcd(w, h);
     aspectRatio = w / d + ":" + h / d;
+    pixels = [w, h];
     longSide = Math.max(w, h);
   }
-  if (IMAGE_ASPECT_RATIOS.indexOf(aspectRatio) < 0) {
-    throw requestError("aspect ratio " + aspectRatio + " is not supported; use one of " + IMAGE_ASPECT_RATIOS.join(", "));
+  const ratios = extended ? IMAGE_ASPECT_RATIOS.concat(EXTENDED_ASPECT_RATIOS) : IMAGE_ASPECT_RATIOS;
+  if (ratios.indexOf(aspectRatio) < 0) {
+    throw requestError("aspect ratio " + aspectRatio + " is not supported; use one of " + ratios.join(", "));
   }
-  let imageSize = longSide > 2048 ? "4K" : longSide > 1024 ? "2K" : "";
+  let imageSize = extended ? (pixels ? extendedImageSize(pixels[0], pixels[1]) : "") : longSide > 2048 ? "4K" : longSide > 1024 ? "2K" : "";
   const q = typeof quality === "string" ? quality.trim().toLowerCase() : "";
   if (!imageSize && (q === "hd" || q === "high" || q === "2k")) imageSize = "2K";
   if (q === "4k") imageSize = "4K";
+  if (q === "8k") {
+    if (!extended) throw requestError("8K output needs gemini-nano-banana-3");
+    imageSize = "8K";
+  }
   return { aspectRatio: aspectRatio, imageSize: imageSize };
+}
+
+// OpenAI `background` as imageConfig.background. Only gemini-nano-banana-3
+// makes transparent images; the other models are always opaque.
+function imageBackground(body, extended) {
+  const given = body.background;
+  if (given === undefined || given === null) return "";
+  const value = typeof given === "string" ? given.trim().toLowerCase() : "";
+  if (!Object.prototype.hasOwnProperty.call(IMAGE_BACKGROUNDS, value)) throw requestError("background must be auto, transparent or opaque");
+  if (value === "transparent") {
+    if (!extended) throw requestError("a transparent background needs gemini-nano-banana-3");
+    const format = typeof body.output_format === "string" ? body.output_format.trim().toLowerCase() : "";
+    if (format && format !== "png") throw requestError("a transparent background is returned as PNG; output_format must be png");
+  }
+  return extended ? IMAGE_BACKGROUNDS[value] : "";
 }
 
 function imageRequest(body, model) {
@@ -1886,9 +1954,12 @@ function imageRequest(body, model) {
   if (typeof body.prompt !== "string" || body.prompt.trim() === "") throw requestError("prompt is required");
   const n = body.n === undefined || body.n === null ? 1 : body.n;
   if (!Number.isInteger(n) || n < 1 || n > MAX_IMAGES) throw requestError("n must be a whole number from 1 to " + MAX_IMAGES);
-  const shape = imageShape(body.size, body.quality);
+  const extended = isExtendedImageModel(model);
+  const shape = imageShape(body.size, body.quality, extended);
   const imageConfig = { aspectRatio: shape.aspectRatio };
   if (shape.imageSize) imageConfig.imageSize = shape.imageSize;
+  const background = imageBackground(body, extended);
+  if (background) imageConfig.background = background;
   return {
     n: n,
     body: {
@@ -1963,6 +2034,188 @@ function geminiToImages(reply, state) {
 }
 
 // ---------------------------------------------------------------------------
+// OpenAI audio transcription <-> generateContent on a Gemini transcription
+// model (gemini-transcribe-1): the uploaded file goes inline as base64 with
+// generationConfig.audioTranscriptionConfig, and the reply comes back as an
+// OpenAI transcription with token usage (input = audio tokens Google bills,
+// output = text tokens), which new-api bills as prompt and completion tokens.
+
+const KIND_TRANSCRIBE = "transcribe";
+const TRANSCRIBE_FIELDS = ["model", "language", "response_format", "timestamp_granularities", "timestamp_granularities[]",
+  "diarization", "custom_vocabulary", "custom_vocabulary[]", "mode", "source_text"];
+const TRANSCRIBE_FORMATS = ["json", "verbose_json"];
+const TRANSCRIBE_MODES = ["verbatim", "smart"];
+const MAX_VOCABULARY = 1000;
+const MAX_SOURCE_TEXT_BYTES = 65536;
+// Audio types Gemini Transcribe 1 takes, by file extension and by the
+// content types clients send for them.
+const AUDIO_EXTENSIONS = {
+  wav: "audio/wav", mp3: "audio/mp3", aiff: "audio/aiff", aif: "audio/aiff", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg",
+  flac: "audio/flac", mpeg: "audio/mpeg", mpga: "audio/mpeg", m4a: "audio/m4a", opus: "audio/opus", webm: "audio/webm",
+};
+const AUDIO_TYPES = {
+  "audio/wav": "audio/wav", "audio/x-wav": "audio/wav", "audio/wave": "audio/wav", "audio/vnd.wave": "audio/wav",
+  "audio/mp3": "audio/mp3", "audio/mpeg": "audio/mpeg", "audio/mpeg3": "audio/mp3", "audio/x-mpeg-3": "audio/mp3",
+  "audio/aiff": "audio/aiff", "audio/x-aiff": "audio/aiff", "audio/aac": "audio/aac", "audio/x-aac": "audio/aac",
+  "audio/ogg": "audio/ogg", "audio/flac": "audio/flac", "audio/x-flac": "audio/flac", "audio/m4a": "audio/m4a",
+  "audio/x-m4a": "audio/m4a", "audio/mp4": "audio/m4a", "audio/opus": "audio/opus", "audio/webm": "audio/webm",
+  "audio/l16": "audio/l16",
+};
+
+export function isTranscribeModel(model) {
+  const name = String(model || "");
+  return /transcribe/.test(name) && !/live/.test(name);
+}
+
+function formValues(fields, name) {
+  const value = fields[name];
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value.map(String) : [String(value)];
+}
+
+function formValue(fields, name) {
+  const values = formValues(fields, name);
+  if (values.length > 1) throw requestError(name + " may be given once");
+  return values.length ? values[0].trim() : "";
+}
+
+function formBoolean(fields, name) {
+  const value = formValue(fields, name).toLowerCase();
+  if (value === "" || value === "false" || value === "0") return false;
+  if (value === "true" || value === "1") return true;
+  throw requestError(name + " must be true or false");
+}
+
+function audioMime(file) {
+  const type = String(file.contentType || "").split(";")[0].trim().toLowerCase();
+  if (AUDIO_TYPES[type]) return AUDIO_TYPES[type];
+  const extension = /\.([a-z0-9]+)$/i.exec(String(file.filename || ""));
+  if (extension && AUDIO_EXTENSIONS[extension[1].toLowerCase()]) return AUDIO_EXTENSIONS[extension[1].toLowerCase()];
+  throw requestError("the audio file must be WAV, MP3, AIFF, AAC, OGG, FLAC, MPEG, M4A, Opus or WebM");
+}
+
+// The vocabulary as repeated fields, or one field holding a JSON array.
+function vocabulary(fields) {
+  const values = formValues(fields, "custom_vocabulary").concat(formValues(fields, "custom_vocabulary[]"));
+  let terms = values;
+  if (values.length === 1 && values[0].trim().indexOf("[") === 0) {
+    const parsed = parseJSON(values[0]);
+    if (!Array.isArray(parsed) || !parsed.every(function (term) { return typeof term === "string"; })) throw requestError("custom_vocabulary must be a JSON array of strings");
+    terms = parsed;
+  }
+  terms = terms.map(function (term) { return term.trim(); }).filter(function (term) { return term !== ""; });
+  if (terms.length > MAX_VOCABULARY) throw requestError("custom_vocabulary holds at most " + MAX_VOCABULARY + " terms");
+  return terms;
+}
+
+export function transcriptionRequest(form, model) {
+  if (!isObject(form)) throw requestError("audio transcription needs a multipart/form-data request with the audio as file");
+  if (!isTranscribeModel(checkModel(model))) throw requestError("audio transcription needs a Gemini transcription model, such as gemini-transcribe-1");
+  const fields = isObject(form.fields) ? form.fields : {};
+  for (const name of Object.keys(fields)) {
+    if (TRANSCRIBE_FIELDS.indexOf(name) < 0) throw requestError("the form field " + name + " is not supported; supported: " + TRANSCRIBE_FIELDS.join(", "));
+  }
+  const files = Array.isArray(form.files) ? form.files : [];
+  const audio = files.filter(function (file) { return isObject(file) && file.field === "file"; });
+  if (audio.length !== 1 || files.length !== 1) throw requestError("send exactly one audio file in the file field");
+  const format = formValue(fields, "response_format").toLowerCase() || "json";
+  if (TRANSCRIBE_FORMATS.indexOf(format) < 0) throw requestError("response_format must be json or verbose_json");
+  const granularities = formValues(fields, "timestamp_granularities").concat(formValues(fields, "timestamp_granularities[]")).map(function (g) { return g.trim().toLowerCase(); });
+  for (const granularity of granularities) {
+    if (granularity !== "word" && granularity !== "segment") throw requestError("timestamp_granularities must be word or segment");
+  }
+  const config = {};
+  const language = formValue(fields, "language");
+  if (language) {
+    if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language)) throw requestError("language must be a BCP-47 code such as en or en-US");
+    config.languageCodes = [language];
+  }
+  const terms = vocabulary(fields);
+  if (terms.length > 0) config.customVocabulary = terms;
+  const words = granularities.indexOf("word") >= 0;
+  if (words) config.wordTimestamp = true;
+  const diarization = formBoolean(fields, "diarization");
+  if (diarization) config.diarization = true;
+  const mode = formValue(fields, "mode").toLowerCase();
+  if (mode && TRANSCRIBE_MODES.indexOf(mode) < 0) throw requestError("mode must be verbatim or smart");
+  if (mode) config.mode = mode.toUpperCase();
+  if (mode === "smart" && (words || diarization)) throw requestError("mode smart cannot be combined with word timestamps or diarization");
+  const source = formValues(fields, "source_text");
+  if (source.length > 1) throw requestError("source_text may be given once");
+  if (source.length === 1) {
+    if (mode !== "smart") throw requestError("source_text needs mode smart");
+    if (utf8Length(source[0]) > MAX_SOURCE_TEXT_BYTES) throw requestError("source_text is at most 64 KiB");
+    config.sourceText = source[0];
+  }
+  const generationConfig = {};
+  if (Object.keys(config).length > 0) generationConfig.audioTranscriptionConfig = config;
+  const body = { contents: [{ role: "user", parts: [{ inlineData: { mimeType: audioMime(audio[0]), data: { $file: "file", encoding: "base64" } } }] }] };
+  if (Object.keys(generationConfig).length > 0) body.generationConfig = generationConfig;
+  return { body: body, format: format, language: language, words: words, segments: diarization || granularities.indexOf("segment") >= 0 };
+}
+
+// "1.250s" -> 1.25
+function offsetSeconds(value) {
+  const match = /^(-?\d+(?:\.\d+)?)s$/.exec(String(value || "").trim());
+  return match ? Number(match[1]) : null;
+}
+
+function geminiToTranscription(reply, state) {
+  if (isObject(reply.error)) return upstreamError(reply);
+  const candidates = Array.isArray(reply.candidates) ? reply.candidates : [];
+  if (candidates.length === 0) return blockedError(reply);
+  const texts = [];
+  const words = [];
+  const segments = [];
+  let language = state.language || "";
+  const parts = isObject(candidates[0].content) && Array.isArray(candidates[0].content.parts) ? candidates[0].content.parts : [];
+  for (const part of parts) {
+    if (!isObject(part) || part.thought === true) continue;
+    const transcription = isObject(part.audioTranscription) ? part.audioTranscription : null;
+    const text = transcription && typeof transcription.text === "string" ? transcription.text : (typeof part.text === "string" ? part.text : "");
+    if (text !== "") texts.push(text);
+    if (!transcription) continue;
+    if (!language && typeof transcription.languageCode === "string") language = transcription.languageCode;
+    const partWords = [];
+    for (const word of Array.isArray(transcription.words) ? transcription.words : []) {
+      if (!isObject(word)) continue;
+      const item = { word: String(word.word || ""), start: offsetSeconds(word.startOffset), end: offsetSeconds(word.endOffset) };
+      if (typeof transcription.speakerLabel === "string" && transcription.speakerLabel) item.speaker = transcription.speakerLabel;
+      partWords.push(item);
+    }
+    for (const word of partWords) words.push(word);
+    const segment = { id: segments.length, text: text };
+    if (partWords.length > 0) {
+      segment.start = partWords[0].start;
+      segment.end = partWords[partWords.length - 1].end;
+    }
+    if (typeof transcription.speakerLabel === "string" && transcription.speakerLabel) segment.speaker = transcription.speakerLabel;
+    segments.push(segment);
+  }
+  const usage = usageFromMetadata(reply.usageMetadata);
+  const body = { text: texts.join(" ") };
+  if (state.format === "verbose_json") {
+    const out = { task: "transcribe", language: language, text: body.text };
+    const ends = words.map(function (w) { return w.end; }).filter(function (v) { return typeof v === "number"; });
+    if (ends.length > 0) out.duration = Math.max.apply(null, ends);
+    if (state.words) out.words = words;
+    if (state.segments) out.segments = segments;
+    Object.assign(body, out);
+  }
+  if (usage.prompt_tokens + usage.completion_tokens > 0) {
+    body.usage = {
+      type: "tokens",
+      input_tokens: usage.prompt_tokens,
+      output_tokens: usage.completion_tokens,
+      total_tokens: usage.prompt_tokens + usage.completion_tokens,
+      prompt_tokens: usage.prompt_tokens,
+      completion_tokens: usage.completion_tokens,
+    };
+  }
+  return { body: body, contentType: "application/json" };
+}
+
+// ---------------------------------------------------------------------------
 // Upstream type "openai": an OpenAI-compatible relay that serves Gemini models
 // (channel setting upstreamType; the channel Base URL is the relay's root and
 // the key goes as Authorization: Bearer).
@@ -1972,9 +2225,9 @@ function geminiToImages(reply, state) {
 //     clients, become an OpenAI chat request to the relay's
 //     /v1/chat/completions; its reply and stream come back as Gemini replies
 //     and events, usage included, for new-api's own Gemini handling.
-//   - Claude Messages (already OpenAI chat), OpenAI embeddings and OpenAI image
-//     generation go to the relay's OpenAI paths as they are and its replies
-//     to new-api's OpenAI handling.
+//   - Claude Messages (already OpenAI chat), OpenAI embeddings, OpenAI image
+//     generation and OpenAI audio transcription go to the relay's OpenAI
+//     paths as they are and its replies to new-api's OpenAI handling.
 //   - Gemini embedContent / batchEmbedContents become OpenAI embeddings.
 //   - The model list is the relay's /v1/models.
 //   - Gemini Omni and Gemini Decision need the Gemini API and are refused.
@@ -1985,6 +2238,7 @@ const UPSTREAM_OPENAI = "openai";
 const RELAY_CHAT_PATH = "/v1/chat/completions";
 const RELAY_EMBEDDINGS_PATH = "/v1/embeddings";
 const RELAY_IMAGES_PATH = "/v1/images/generations";
+const RELAY_TRANSCRIPTIONS_PATH = "/v1/audio/transcriptions";
 const RELAY_MODELS_PATH = "/v1/models";
 const RELAY_MAX_STOP_SEQUENCES = 4;
 const GOOGLE_HOST = /(^|\.)googleapis\.com$/;
@@ -2048,6 +2302,28 @@ function passThrough(body, model, path, stream, chat) {
   return { body: copyWith(body, extra), path: path, stream: stream, nativeResponse: true, state: { kind: KIND_RELAY_PASS } };
 }
 
+// The client's multipart transcription request goes to the relay as it came
+// (fields with the upstream model, and its files); new-api reads the relay's
+// reply and usage as on a built-in OpenAI channel.
+function relayTranscription(form) {
+  if (!isObject(form)) throw requestError("audio transcription needs a multipart/form-data request with the audio as file");
+  const files = Array.isArray(form.files) ? form.files : [];
+  const seen = {};
+  const out = files.filter(isObject).map(function (file) {
+    const field = String(file.field || "");
+    const from = seen[field] === undefined ? field : field + "#" + seen[field];
+    seen[field] = (seen[field] || 0) + 1;
+    return { field: field, from: from };
+  });
+  return {
+    form: { fields: isObject(form.fields) ? form.fields : {}, files: out },
+    path: RELAY_TRANSCRIPTIONS_PATH,
+    stream: false,
+    nativeResponse: true,
+    state: { kind: KIND_RELAY_PASS },
+  };
+}
+
 function relayRequest(path, request, model, stream) {
   const native = NATIVE_PATH.exec(path);
   if (native && (native[3] === "embedContent" || native[3] === "batchEmbedContents")) {
@@ -2074,6 +2350,8 @@ function relayRequest(path, request, model, stream) {
       return passThrough(request.body, model, RELAY_EMBEDDINGS_PATH, false, false);
     case "/v1/images/generations":
       return passThrough(request.body, model, RELAY_IMAGES_PATH, false, false);
+    case RELAY_TRANSCRIPTIONS_PATH:
+      return relayTranscription(request.form);
     default:
       throw requestError("unsupported path for this channel: " + path);
   }

@@ -33,7 +33,7 @@ function deepFreeze(value) {
 
 test("relay routes: Gemini native and OpenAI text routes keep new-api's own conversion behind the hooks", () => {
   const byPath = Object.fromEntries(meta.relay.map((r) => [r.incoming_path, r]));
-  assert.equal(meta.relay.length, 12);
+  assert.equal(meta.relay.length, 13);
   for (const route of meta.relay) {
     assert.deepEqual(route.auth, { type: "header", name: "x-goog-api-key", value: "{api_key}" });
     assert.equal(route.models, undefined, "relay routes pass any model name");
@@ -48,12 +48,16 @@ test("relay routes: Gemini native and OpenAI text routes keep new-api's own conv
   assert.equal(byPath["/v1/messages"].converter, "anthropic_messages_to_openai_chat_completions+plugin");
   assert.equal(byPath["/v1/embeddings"].converter, "plugin");
   assert.equal(byPath["/v1/images/generations"].converter, "plugin");
+  assert.equal(byPath["/v1/audio/transcriptions"].converter, "plugin");
+  assert.equal(byPath["/v1/audio/transcriptions"].upstream_path, "/v1beta/models/{model}:generateContent");
   assert.equal(byPath["/v1/models"].converter, "plugin");
   assert.equal(byPath["/v1/models"].upstream_path, "/v1beta/models?pageSize=1000");
 });
 
 test("every listed model is a Gemini API model id, task models included", () => {
-  assert.equal(meta.models.length, 24);
+  assert.equal(meta.models.length, 25);
+  for (const added of ["gemini-nano-banana-3", "gemini-transcribe-1"]) assert.ok(meta.models.includes(added), added);
+  for (const gone of ["gemini-omni-1.1-flash", "gemini-transcribe-live-1"]) assert.ok(!meta.models.includes(gone), gone);
   assert.equal(new Set(meta.models).size, meta.models.length);
   for (const id of meta.models) assert.match(id, /^(gemini|lyria)-[a-z0-9.-]+$/);
   for (const retired of ["imagen-4.0-generate-001", "gemini-2.0-flash", "gemini-3-pro-preview", "gemini-2.5-pro", "gemini-2.5-flash"]) {
@@ -273,7 +277,12 @@ test("model list: every page, only models the routes serve, plus the task models
   const page1 = convertResponse(ctx("/v1/models", { state: null }), ok({ models: [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }, { name: "models/gemini-3.8-live", supportedGenerationMethods: ["bidiGenerateContent"] }], nextPageToken: "p 2" }));
   assert.deepEqual(page1, { next: { method: "GET", path: "/v1beta/models?pageSize=1000&pageToken=p%202" }, state: { kind: "models", ids: ["gemini-3.8-flash"] } });
   const page2 = convertResponse(ctx("/v1/models", { state: page1.state }), ok({ models: [{ name: "models/gemini-omni-1.2-flash", supportedGenerationMethods: ["generateContent"] }] }));
-  assert.deepEqual(page2.body.data.map((m) => m.id), ["gemini-3.8-flash", "gemini-omni-1.2-flash", "gemini-omni-1.1-flash", "gemini-decision-1"]);
+  assert.deepEqual(page2.body.data.map((m) => m.id), ["gemini-3.8-flash", "gemini-omni-1.2-flash", "gemini-decision-1"]);
+  // Deprecated Omni models Google still lists with generateContent are not offered.
+  assert.equal(servedModel({ name: "models/gemini-omni-1.1-flash", supportedGenerationMethods: ["generateContent"] }), "");
+  assert.equal(servedModel({ name: "models/gemini-transcribe-1", supportedGenerationMethods: ["generateContent", "countTokens"] }), "gemini-transcribe-1");
+  assert.equal(servedModel({ name: "models/gemini-transcribe-live-1", supportedGenerationMethods: ["bidiGenerateContent"] }), "");
+  assert.equal(servedModel({ name: "models/gemini-nano-banana-3", supportedGenerationMethods: ["generateContent"] }), "gemini-nano-banana-3");
   assert.equal(convertResponse(ctx("/v1/models", { state: null }), { status: 401, headers: {}, body: "{}" }).error.status, 401);
 });
 
