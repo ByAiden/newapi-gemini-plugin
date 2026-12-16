@@ -306,7 +306,7 @@ test("fetch models: the relay's /v1/models, ids kept as they are, no task models
 });
 
 test("Gemini Omni and Gemini Decision are refused on a relay channel before anything is sent", () => {
-  for (const model of ["gemini-omni-1.2-flash", "gemini-decision-1"]) {
+  for (const model of ["gemini-omni-1.2-flash", "gemini-decision-1", "gemini-decision-2"]) {
     assert.throws(() => buildSubmitRequest(deepFreeze({ model: model, upstreamModel: model, baseUrl: RELAY, apiKey: "sk", config: { upstreamType: "openai" }, upstream: { kind: "vendor" }, requestBody: {}, action: "" })),
       /need the Gemini API; this channel's upstream type is an OpenAI-compatible relay/);
   }

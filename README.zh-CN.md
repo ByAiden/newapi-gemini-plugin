@@ -6,7 +6,7 @@ locale: zh-CN
 
 [English](README.md) | **简体中文**
 
-用一个 new-api 渠道和 Google AI Studio 密钥接入 Gemini API：Gemini 文本模型（Gemini 原生、OpenAI Chat Completions、OpenAI Responses、Claude Messages 接口，均支持流式）、向量、Gemini 图像模型生图、Gemini Transcribe 1 语音转写、Gemini Omni Flash 视频和 Gemini Decision 1。渠道的模型列表可从 Gemini API 获取。上游也可以是以 OpenAI 接口提供 Gemini 模型的中转。
+用一个 new-api 渠道和 Google AI Studio 密钥接入 Gemini API：Gemini 文本模型（Gemini 原生、OpenAI Chat Completions、OpenAI Responses、Claude Messages 接口，均支持流式）、向量、Gemini 图像模型生图、Gemini Transcribe 1 语音转写、Gemini Omni Flash 视频和 Gemini Decision 1 和 2。渠道的模型列表可从 Gemini API 获取。上游也可以是以 OpenAI 接口提供 Gemini 模型的中转。
 
 需要 new-api v1.0.0-rc.50 或更高版本（已在 v1.0.0-rc.51 和 new-api-horizon 0.7.0-rc.12 上测试）。
 
@@ -37,7 +37,7 @@ locale: zh-CN
 | `GET /v1/models` | 渠道模型列表（获取模型列表） | |
 | `POST /v1/videos` | Gemini Omni 视频，输入提示词和最多 6 张图片。图片可在 multipart 请求中以 `input_reference` 文件上传，或在 JSON 的 `input_reference`、`images` 中传入。 | `gemini-omni-1.2-flash` |
 | `POST /v1/responses` | 通过 Responses API 生成 Gemini Omni 视频，支持流式、阻塞和后台调用 | `gemini-omni-1.2-flash` |
-| `POST /v1beta/decisions` | Gemini Decision：对文本、图片、音频、视频或 PDF 输入回答是非（`noul`）、选择和打分问题，使用 Gemini API 自己的请求体，同一次调用返回 | `gemini-decision-1` |
+| `POST /v1beta/decisions` | Gemini Decision：对文本、图片、音频、视频或 PDF 输入回答是非（`noul`）、选择和打分问题，使用 Gemini API 自己的请求体，同一次调用返回 | `gemini-decision-1`, `gemini-decision-2` |
 | `POST /v1beta/models/{model}:generateContent`、`POST /v1/chat/completions`、`POST /v1/responses`、`POST /v1/messages` | Lyria 音乐：由文本提示和最多 10 张图片生成 MP3 音频（Pro 可用 `generationConfig.responseFormat` 要 WAV）和歌词 | `lyria-3-clip-preview`、`lyria-3-pro-preview`、`lyria-3.5` |
 
 插件列出的文本模型：`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-argon`、`gemini-4-hydrogen`、`gemini-3.8-flash`、`gemini-3.6-flash`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`、`gemini-3.1-pro-preview`、`gemini-3-flash-preview` 和 `gemini-2.5-flash-lite`。`gemini-4-argon` 已弃用：2026 年 12 月 15 日起 Google 会把它的 API 请求转给 `gemini-4-carbon`，按 Carbon 价格计费（标价相同，但 Carbon 思考 token 更多，单次输出费用和延迟可能上升）；请改用 `gemini-4-carbon` 或 `gemini-4-neon`。文本和向量接口会把任意模型名转给 Gemini API，密钥能用的其他模型（获取模型列表可见）无需更新插件即可使用。
@@ -55,6 +55,8 @@ locale: zh-CN
 在 Gemini 原生 `generateContent` 上，转写模型使用 Google 的请求体，但 new-api 的 Gemini 请求处理会丢弃 `generationConfig.audioTranscriptionConfig`，所以这类请求只得到 Google 的默认行为（自动识别语言、逐字转写，没有时间戳、说话人和词表）。需要这些设置时请用 `/v1/audio/transcriptions`，或开启透传请求体的渠道。不提供 `gemini-transcribe-live-1`：它只能通过 Live API 的 WebSocket 会话使用，本插件不提供该接口；录音转写请用 `gemini-transcribe-1`。
 
 Gemini Omni：客户端轮询 `GET /v1/videos/{task_id}`，从 `GET /v1/videos/{task_id}/content` 下载文件。Responses 完成结果里是网关的视频链接；后台 response 用 `GET /v1/responses/{response_id}` 读取。视频请求接受 `prompt`、`seconds`、`resolution`（`360p`、`720p`、`1080p` 或 `4k`）和 `size`。`size` 高大于宽时生成 9:16 视频，其他为 16:9；未给 `resolution` 时由 `size` 推断，否则为 `720p`。一张图片作首帧，两张作首尾帧，三到六张作主体参考。
+
+[Decision 2](https://aistudio.google.com/docs/decisions-api#calibration-migration) 与 Decision 1 使用相同的请求格式和单价。请为两个模型分别定价。切换前请复核业务阈值，Decision 2 的 `noul` 概率覆盖 0 到 1，评分置信度也会考虑概率分布的离散程度。
 
 Gemini Decision：`POST /v1beta/decisions` 也可在 `/byaiden_gemini` 下访问，只接受 `Authorization: Bearer` 形式的网关令牌，不接受 `x-goog-api-key` 请求头和 `?key=` 参数。Gemini 原生文本和向量接口则与 new-api 的 Gemini 接口一样，以 `x-goog-api-key` 或 `?key=` 传网关令牌。
 
@@ -178,7 +180,7 @@ Gemini Decision：
 curl https://your-gateway.example.com/v1beta/decisions \
   -H "Authorization: Bearer $NEWAPI_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"model": "gemini-decision-1", "input": "我买的蓝色马克杯到货时裂了。", "questions": {"is_damaged": {"type": "noul", "instructions": "商品到货时是否损坏？"}}}'
+  -d '{"model": "gemini-decision-2", "input": "我买的蓝色马克杯到货时裂了。", "questions": {"is_damaged": {"type": "noul", "instructions": "商品到货时是否损坏？"}}}'
 ```
 
 ```json

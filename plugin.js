@@ -7,7 +7,7 @@ export const meta = {
     "en": "Gemini API on one channel: text, embeddings, images, transcription, Omni video, Lyria music, Decision",
     "zh": "Gemini API 单渠道：文本、向量、图像、语音转写、Omni 视频、Lyria 音乐与 Decision"
   },
-  "version": "2.3.0",
+  "version": "2.4.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "website": "https://aistudio.google.com/docs/models",
   "baseUrl": "https://generativelanguage.googleapis.com",
@@ -34,6 +34,7 @@ export const meta = {
     "gemini-transcribe-1",
     "gemini-omni-1.2-flash",
     "gemini-decision-1",
+    "gemini-decision-2",
     "lyria-3-clip-preview",
     "lyria-3-pro-preview",
     "lyria-3.5"
@@ -65,7 +66,7 @@ export const meta = {
   ],
   "usageProfiles": [
     {
-      "models": ["gemini-decision-1"],
+      "models": ["gemini-decision-1", "gemini-decision-2"],
       "schema": {
         "input_tokens": {
           "type": "number",
@@ -84,7 +85,7 @@ export const meta = {
       "decode": "decisions",
       "render": "decided",
       "retainResult": false,
-      "models": ["gemini-decision-1"]
+      "models": ["gemini-decision-1", "gemini-decision-2"]
     }
   ],
   "protocols": [
@@ -185,11 +186,12 @@ export const MODEL_IDS = [
   "gemini-transcribe-1",
   "gemini-omni-1.2-flash",
   "gemini-decision-1",
+  "gemini-decision-2",
   "lyria-3-clip-preview",
   "lyria-3-pro-preview",
   "lyria-3.5",
 ];
-export const TASK_MODEL_IDS = ["gemini-omni-1.2-flash", "gemini-decision-1"];
+export const TASK_MODEL_IDS = ["gemini-omni-1.2-flash", "gemini-decision-1", "gemini-decision-2"];
 
 // Gemini Decisions API: https://aistudio.google.com/docs/decisions-api
 // Limits follow its Limits section. The context window bounds shared input
@@ -198,7 +200,7 @@ export const TASK_MODEL_IDS = ["gemini-omni-1.2-flash", "gemini-decision-1"];
 // media reserve the whole window. Completion settles on the reported
 // usage.total_input_tokens.
 const DECISION_ACTION = "decide";
-const DECISION_MODELS = ["gemini-decision-1"];
+const DECISION_MODELS = ["gemini-decision-1", "gemini-decision-2"];
 const DECISION_CONTEXT_TOKENS = 262144;
 const DECISION_FIELDS = ["model", "input", "questions"];
 const DECISION_QUESTION_FIELDS = ["type", "instructions", "criteria"];
@@ -728,7 +730,7 @@ export const native = {
 export function buildSubmitRequest(ctx) {
   if (!viaGateway(ctx) && upstreamType(ctx) === UPSTREAM_OPENAI) throw new Error(TASK_RELAY_ERROR);
   if (isDecision(ctx)) return decisionRequest(ctx);
-  if (!omniModel(ctx)) throw new Error("unsupported model; use gemini-omni-1.2-flash or gemini-decision-1");
+  if (!omniModel(ctx)) throw new Error("unsupported model; use gemini-omni-1.2-flash, gemini-decision-1 or gemini-decision-2");
   return viaGateway(ctx) ? gatewaySubmitRequest(ctx) : omniSubmitRequest(ctx);
 }
 

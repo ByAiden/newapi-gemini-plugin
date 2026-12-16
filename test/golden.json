@@ -56,6 +56,60 @@
       }
     },
     {
+      "name": "decision 2 request goes to /v1beta/decisions with the mapped model",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "gemini-decision-2",
+            "input": "The mug arrived cracked.",
+            "questions": {
+              "damaged": {
+                "type": "noul",
+                "instructions": "Damaged?"
+              }
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "action": "decide",
+          "model": "decision",
+          "upstreamModel": "gemini-decision-2",
+          "baseUrl": "https://generativelanguage.googleapis.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "files": [],
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/decisions",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "x-goog-api-key": "test-key"
+        },
+        "body": {
+          "model": "gemini-decision-2",
+          "input": "The mug arrived cracked.",
+          "questions": {
+            "damaged": {
+              "type": "noul",
+              "instructions": "Damaged?"
+            }
+          }
+        },
+        "action": "decide"
+      }
+    },
+    {
       "name": "decision reserves its UTF-8 size",
       "hook": "extractUsage",
       "args": [
@@ -1673,6 +1727,11 @@
             },
             {
               "id": "gemini-decision-1",
+              "object": "model",
+              "owned_by": "google"
+            },
+            {
+              "id": "gemini-decision-2",
               "object": "model",
               "owned_by": "google"
             }

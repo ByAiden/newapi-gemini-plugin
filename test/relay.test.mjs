@@ -55,7 +55,7 @@ test("relay routes: Gemini native and OpenAI text routes keep new-api's own conv
 });
 
 test("every listed model is a Gemini API model id, task models included", () => {
-  assert.equal(meta.models.length, 25);
+  assert.equal(meta.models.length, 26);
   for (const added of ["gemini-nano-banana-3", "gemini-transcribe-1"]) assert.ok(meta.models.includes(added), added);
   for (const gone of ["gemini-omni-1.1-flash", "gemini-transcribe-live-1"]) assert.ok(!meta.models.includes(gone), gone);
   assert.equal(new Set(meta.models).size, meta.models.length);
@@ -277,7 +277,7 @@ test("model list: every page, only models the routes serve, plus the task models
   const page1 = convertResponse(ctx("/v1/models", { state: null }), ok({ models: [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }, { name: "models/gemini-3.8-live", supportedGenerationMethods: ["bidiGenerateContent"] }], nextPageToken: "p 2" }));
   assert.deepEqual(page1, { next: { method: "GET", path: "/v1beta/models?pageSize=1000&pageToken=p%202" }, state: { kind: "models", ids: ["gemini-3.8-flash"] } });
   const page2 = convertResponse(ctx("/v1/models", { state: page1.state }), ok({ models: [{ name: "models/gemini-omni-1.2-flash", supportedGenerationMethods: ["generateContent"] }] }));
-  assert.deepEqual(page2.body.data.map((m) => m.id), ["gemini-3.8-flash", "gemini-omni-1.2-flash", "gemini-decision-1"]);
+  assert.deepEqual(page2.body.data.map((m) => m.id), ["gemini-3.8-flash", "gemini-omni-1.2-flash", "gemini-decision-1", "gemini-decision-2"]);
   // Deprecated Omni models Google still lists with generateContent are not offered.
   assert.equal(servedModel({ name: "models/gemini-omni-1.1-flash", supportedGenerationMethods: ["generateContent"] }), "");
   assert.equal(servedModel({ name: "models/gemini-transcribe-1", supportedGenerationMethods: ["generateContent", "countTokens"] }), "gemini-transcribe-1");

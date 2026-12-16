@@ -82,16 +82,16 @@ test("meta is a plain JSON literal with the community key", () => {
   assert.deepEqual(meta.upstreams, ["vendor", "new_api"]);
   assert.deepEqual(meta.models, plugin.MODEL_IDS);
   assert.equal(meta.key, plugin.PLUGIN_KEY);
-  assert.deepEqual(plugin.TASK_MODEL_IDS, OMNI.concat(["gemini-decision-1"]));
+  assert.deepEqual(plugin.TASK_MODEL_IDS, OMNI.concat(["gemini-decision-1", "gemini-decision-2"]));
   for (const id of plugin.TASK_MODEL_IDS) assert.ok(meta.models.includes(id));
 });
 
 test("video protocols serve Omni, the decisions route serves Gemini Decision", () => {
   for (const protocol of meta.protocols) assert.deepEqual(protocol.models, OMNI);
   assert.deepEqual(meta.routes, [
-    { method: "POST", path: "/v1beta/decisions", type: "submit", decode: "decisions", render: "decided", retainResult: false, models: ["gemini-decision-1"] },
+    { method: "POST", path: "/v1beta/decisions", type: "submit", decode: "decisions", render: "decided", retainResult: false, models: ["gemini-decision-1", "gemini-decision-2"] },
   ]);
-  assert.deepEqual(meta.usageProfiles[0].models, ["gemini-decision-1"]);
+  assert.deepEqual(meta.usageProfiles[0].models, ["gemini-decision-1", "gemini-decision-2"]);
   assert.deepEqual(Object.keys(meta.usageProfiles[0].schema), ["input_tokens"]);
   assert.deepEqual(Object.keys(meta.usageSchema), ["input_tokens", "output_tokens", "video_tokens"]);
 });
@@ -132,6 +132,20 @@ test("a decision request runs decode, submit, usage and render like the gateway"
   assert.deepEqual(extractUsageOnComplete(task, parsed.immediate, parsed.taskData), { input_tokens: 324 });
   assert.deepEqual(native.decided({}, { task_id: "task_abc", data: parsed.taskData }), REPLY);
   assert.deepEqual(listArtifacts({ taskId: "task_abc", status: "SUCCESS", action: "decide", data: parsed.taskData }), []);
+});
+
+test("Decision 2 keeps endpoint probabilities and score confidence and bills input only", () => {
+  const intent = decode({ ...QUICKSTART, model: "gemini-decision-2" });
+  const ctx = driverCtx(intent);
+  assert.equal(buildSubmitRequest(ctx).body.model, "gemini-decision-2");
+  for (const p of [0, 0.004, 0.997, 1]) {
+    const reply = structuredClone(REPLY);
+    reply.answers.is_damaged.noul = p;
+    reply.answers.severity.confidence = 0.321;
+    const parsed = parseSubmitResponse(ctx, { statusCode: 200, headers: {}, body: reply });
+    assert.deepEqual(native.decided({}, { task_id: "task_abc", data: parsed.taskData }), reply);
+    assert.deepEqual(extractUsageOnComplete(ctx, parsed.immediate, parsed.taskData), { input_tokens: 324 });
+  }
 });
 
 test("a mapped alias sends the upstream model name", () => {

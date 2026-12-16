@@ -8,7 +8,7 @@ translations:
 
 **English** | [简体中文](README.zh-CN.md)
 
-One new-api channel for the Gemini API with a Google AI Studio key: Gemini text models on the Gemini, OpenAI Chat Completions, OpenAI Responses and Claude Messages endpoints (streaming included), embeddings, image generation with the Gemini image models, speech to text with Gemini Transcribe 1, Gemini Omni Flash video and Gemini Decision 1. The channel's model list is fetched from the Gemini API. The upstream can also be an OpenAI-compatible relay that serves Gemini models.
+One new-api channel for the Gemini API with a Google AI Studio key: Gemini text models on the Gemini, OpenAI Chat Completions, OpenAI Responses and Claude Messages endpoints (streaming included), embeddings, image generation with the Gemini image models, speech to text with Gemini Transcribe 1, Gemini Omni Flash video and Gemini Decision 1 and 2. The channel's model list is fetched from the Gemini API. The upstream can also be an OpenAI-compatible relay that serves Gemini models.
 
 Requires new-api v1.0.0-rc.50 or later (tested on v1.0.0-rc.51 and new-api-horizon 0.7.0-rc.12).
 
@@ -39,7 +39,7 @@ Upgrading from 1.x: channels already bound to `byaiden_gemini` keep working afte
 | `GET /v1/models` | The channel's model list (Fetch models) | |
 | `POST /v1/videos` | Gemini Omni video from a prompt and up to 6 images. Upload an image as the `input_reference` file in a multipart request, or send it in `input_reference` or `images` in JSON. | `gemini-omni-1.2-flash` |
 | `POST /v1/responses` | Gemini Omni video through the Responses API, as a stream, a blocking call or a background call | `gemini-omni-1.2-flash` |
-| `POST /v1beta/decisions` | Gemini Decision: yes/no (`noul`), choice and score questions about text, image, audio, video or PDF input, with the Gemini API's own request body, answered in the same call | `gemini-decision-1` |
+| `POST /v1beta/decisions` | Gemini Decision: yes/no (`noul`), choice and score questions about text, image, audio, video or PDF input, with the Gemini API's own request body, answered in the same call | `gemini-decision-1`, `gemini-decision-2` |
 | `POST /v1beta/models/{model}:generateContent`, `POST /v1/chat/completions`, `POST /v1/responses`, `POST /v1/messages` | Lyria music from a text prompt and up to 10 images: MP3 audio (WAV on Pro via `generationConfig.responseFormat`) plus the lyrics | `lyria-3-clip-preview`, `lyria-3-pro-preview`, `lyria-3.5` |
 
 Listed text models: `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-argon`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview` and `gemini-2.5-flash-lite`. `gemini-4-argon` is deprecated: from December 15, 2026 Google sends its API requests to `gemini-4-carbon`, billed at the Carbon price (the list price is the same, but Carbon spends more thinking tokens, so output cost and latency may rise); use `gemini-4-carbon` or `gemini-4-neon` instead. The text and embedding endpoints pass any model name to the Gemini API, so other models your key can use (found with Fetch models) work without a plugin update.
@@ -59,6 +59,8 @@ On Gemini native `generateContent` a transcription model takes Google's request 
 Gemini Omni: clients poll `GET /v1/videos/{task_id}` and download the file from `GET /v1/videos/{task_id}/content`. A finished Responses result contains a gateway link to the video; background responses are read with `GET /v1/responses/{response_id}`. Video requests take `prompt`, `seconds`, `resolution` (`360p`, `720p`, `1080p` or `4k`) and `size`. A `size` taller than it is wide gives a 9:16 video, other sizes 16:9; without `resolution` it is derived from `size`, otherwise `720p`. One image is the first frame, two are the first and last frame, three to six are subject references.
 
 Lyria: music generation is one turn. On the OpenAI and Claude routes the plugin sends only the last user message (with its images, the system prompt in front) and asks for audio; thinking, tools, safety settings, stop sequences and `max_tokens` are dropped. The reply text holds the lyrics and the song as a Markdown link named `media` whose target is a `data:audio/mpeg;base64,...` URL; the Gemini native route returns Google's reply with the audio in `inlineData`. `lyria-3-clip-preview` always makes a 30-second clip; the Pro models make a song of a couple of minutes, steered by the prompt.
+
+[Decision 2](https://aistudio.google.com/docs/decisions-api#calibration-migration) uses the same request format and rate as Decision 1. Set prices for each model separately. Recheck thresholds before switching because `noul` spans 0 to 1 and score confidence accounts for the spread of predictions.
 
 Gemini Decision: `POST /v1beta/decisions` is also served under `/byaiden_gemini`. It takes the gateway token as `Authorization: Bearer` only; the `x-goog-api-key` header and `?key=` parameter are not accepted there. The Gemini native text and embedding endpoints take the gateway token as `x-goog-api-key` or `?key=`, as new-api's Gemini endpoints always do.
 
@@ -180,7 +182,7 @@ Gemini Decision:
 curl https://your-gateway.example.com/v1beta/decisions \
   -H "Authorization: Bearer $NEWAPI_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"model": "gemini-decision-1", "input": "The blue mug I ordered arrived cracked.", "questions": {"is_damaged": {"type": "noul", "instructions": "Did the item arrive damaged?"}}}'
+  -d '{"model": "gemini-decision-2", "input": "The blue mug I ordered arrived cracked.", "questions": {"is_damaged": {"type": "noul", "instructions": "Did the item arrive damaged?"}}}'
 ```
 
 ```json
